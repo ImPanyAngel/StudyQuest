@@ -277,3 +277,4 @@
 .sq-evidence-used { opacity: 0.45; }
 .sq-evidence-owner { font-size: 11px; color: var(--text-muted); }
 .sq-credits pre { white-space: pre-wrap; font-size: 11px; max-height: 60vh; overflow: auto; }
+.sq-evidence-switch { color: var(--text-muted); font-style: italic; }

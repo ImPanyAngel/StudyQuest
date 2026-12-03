@@ -1,12 +1,22 @@
-import { FuzzySuggestModal, Notice, type App, type FuzzyMatch, type TFile } from "obsidian";
+import { FuzzySuggestModal, Notice, TFile, TFolder, type App, type FuzzyMatch } from "obsidian";
 import { evidenceOwner } from "../core/derive";
 import { CHECKED_EXTENSIONS, checkEvidence } from "../core/file-checks";
+import { folderChain, inFolder, sameFolder } from "../core/folders";
 import type { ObjectiveState } from "../core/state";
 import type { QuestStore } from "../store/quest-store";
 
-/** Searchable list of vault files; picking one completes the objective (DONE) with that file as evidence, after the file checks pass. */
-export class EvidencePicker extends FuzzySuggestModal<TFile> {
-  private files: TFile[] | null = null;
+type View = "course" | "all";
+/** The last row of the list: switches between the course folder's files and every vault file. */
+type SwitchRow = { switchTo: View };
+type PickItem = TFile | SwitchRow;
+
+/** Searchable list of vault files, starting with the course folder's; picking one completes the objective (DONE) with that file as evidence, after the file checks pass. */
+export class EvidencePicker extends FuzzySuggestModal<PickItem> {
+  private allFiles: TFile[] | null = null;
+  private courseFiles: TFile[] | null = null;
+  /** The course's folder as the vault has it, or null when the course has none or it isn't in the vault: then there's only the all-files view. */
+  private folder: string | null;
+  private view: View;
   /** A picked file is being read and checked; further picks wait. */
   private checking = false;
   private closed = false;
@@ -18,20 +28,45 @@ export class EvidencePicker extends FuzzySuggestModal<TFile> {
   ) {
     super(app);
     this.setPlaceholder(`Pick the file that proves "${obj.title}"`);
+    const folder = store.state.runs.get(obj.run)?.courses.get(obj.course)?.folder ?? "";
+    const exists = folder.trim() !== "" && app.vault.getAllLoadedFiles().some((f) => f instanceof TFolder && sameFolder(f.path, folder));
+    this.folder = exists ? `${folderChain(folder).at(-1)}/` : null;
+    this.view = this.folder ? "course" : "all";
+    if (this.folder) this.setInstructions([{ command: "Last row", purpose: "switch between the course folder and all files" }]);
   }
 
-  /** Called on every keystroke, so the sorted list is built once per opening. */
+  /** Called on every keystroke, so each view's sorted list is built once per opening. */
   getItems(): TFile[] {
     // Recently changed files first. (The log lives in the plugin folder, outside the vault's files.)
-    this.files ??= this.app.vault.getFiles().sort((a, b) => b.stat.mtime - a.stat.mtime);
-    return this.files;
+    this.allFiles ??= this.app.vault.getFiles().sort((a, b) => b.stat.mtime - a.stat.mtime);
+    if (this.view === "all" || !this.folder) return this.allFiles;
+    const folder = this.folder;
+    this.courseFiles ??= this.allFiles.filter((f) => inFolder(f.path, folder));
+    return this.courseFiles;
   }
 
-  getItemText(f: TFile): string {
-    return f.path;
+  getItemText(item: PickItem): string {
+    return item instanceof TFile ? item.path : this.switchLabel(item);
   }
 
-  renderSuggestion(match: FuzzyMatch<TFile>, el: HTMLElement): void {
+  private switchLabel(row: SwitchRow): string {
+    return row.switchTo === "all" ? "Show all vault files" : `Only ${this.folder}`;
+  }
+
+  /** The fuzzy matches, then the switch row, which stays last whatever is typed. */
+  getSuggestions(query: string): FuzzyMatch<PickItem>[] {
+    const matches = super.getSuggestions(query);
+    if (!this.folder) return matches;
+    const row: SwitchRow = { switchTo: this.view === "course" ? "all" : "course" };
+    return [...matches, { item: row, match: { score: 0, matches: [] } }];
+  }
+
+  renderSuggestion(match: FuzzyMatch<PickItem>, el: HTMLElement): void {
+    if (!(match.item instanceof TFile)) {
+      el.addClass("sq-evidence-switch");
+      el.setText(this.switchLabel(match.item));
+      return;
+    }
     super.renderSuggestion(match, el);
     const owner = evidenceOwner(this.store.state, match.item.path);
     if (owner) {
@@ -40,8 +75,14 @@ export class EvidencePicker extends FuzzySuggestModal<TFile> {
     }
   }
 
-  // Overrides the default so a used or refused file keeps the picker open.
-  selectSuggestion(match: FuzzyMatch<TFile>, evt: MouseEvent | KeyboardEvent): void {
+  // Overrides the default so the switch row, a used file or a refused file keeps the picker open.
+  selectSuggestion(match: FuzzyMatch<PickItem>, evt: MouseEvent | KeyboardEvent): void {
+    if (!(match.item instanceof TFile)) {
+      this.view = match.item.switchTo;
+      // Re-run the search on what's typed, in the new view.
+      this.inputEl.dispatchEvent(new Event("input"));
+      return;
+    }
     const owner = evidenceOwner(this.store.state, match.item.path);
     if (owner) {
       new Notice(`That file already proves ${owner.course} · ${owner.title}.`);
@@ -56,7 +97,8 @@ export class EvidencePicker extends FuzzySuggestModal<TFile> {
       return;
     }
     this.checking = true;
-    void this.check(match.item)
+    const picked = match.item;
+    void this.check(picked)
       .then((refusal) => {
         if (this.closed) return; // closed while reading: say nothing, complete nothing
         if (refusal) new Notice(refusal);
@@ -81,7 +123,8 @@ export class EvidencePicker extends FuzzySuggestModal<TFile> {
     super.onClose();
   }
 
-  onChooseItem(f: TFile): void {
+  onChooseItem(f: PickItem): void {
+    if (!(f instanceof TFile)) return;
     // The list was built when the picker opened; the file may have gone since.
     if (!this.app.vault.getFileByPath(f.path)) {
       new Notice(`"${f.path}" is no longer in the vault.`);
