@@ -34,3 +34,9 @@ export function sameFolder(a: string, b: string): boolean {
   const key = (p: string) => (folderChain(p).at(-1) ?? "").toLowerCase();
   return key(a) === key(b);
 }
+
+/** The vault file `path` is inside `folder`, at any depth: slashes and spaces normalised, case ignored, like `sameFolder`. */
+export function inFolder(path: string, folder: string): boolean {
+  const key = folderChain(folder).at(-1)?.toLowerCase();
+  return key !== undefined && path.toLowerCase().startsWith(`${key}/`);
+}
