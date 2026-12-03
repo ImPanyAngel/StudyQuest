@@ -2,6 +2,7 @@ import { FuzzySuggestModal, Notice, TFile, TFolder, type App, type FuzzyMatch } 
 import { evidenceOwner } from "../core/derive";
 import { CHECKED_EXTENSIONS, checkEvidence } from "../core/file-checks";
 import { folderChain, inFolder, sameFolder } from "../core/folders";
+import { withLastRow } from "./last-row";
 import type { ObjectiveState } from "../core/state";
 import type { QuestStore } from "../store/quest-store";
 
@@ -58,7 +59,8 @@ export class EvidencePicker extends FuzzySuggestModal<PickItem> {
     const matches = super.getSuggestions(query);
     if (!this.folder) return matches;
     const row: SwitchRow = { switchTo: this.view === "course" ? "all" : "course" };
-    return [...matches, { item: row, match: { score: 0, matches: [] } }];
+    // The modal shows at most `limit` rows, so make room for the switch row inside them.
+    return withLastRow<FuzzyMatch<PickItem>>(matches, { item: row, match: { score: 0, matches: [] } }, this.limit);
   }
 
   renderSuggestion(match: FuzzyMatch<PickItem>, el: HTMLElement): void {
