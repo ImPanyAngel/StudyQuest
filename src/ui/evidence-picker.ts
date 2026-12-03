@@ -1,14 +1,14 @@
 import { FuzzySuggestModal, Notice, TFile, TFolder, type App, type FuzzyMatch } from "obsidian";
 import { evidenceOwner } from "../core/derive";
 import { CHECKED_EXTENSIONS, checkEvidence } from "../core/file-checks";
-import { folderChain, inFolder, sameFolder } from "../core/folders";
-import { withLastRow } from "./last-row";
+import { inFolder, sameFolder } from "../core/folders";
+import { switchRowLabel, withLastRow } from "./last-row";
 import type { ObjectiveState } from "../core/state";
 import type { QuestStore } from "../store/quest-store";
 
 type View = "course" | "all";
 /** The last row of the list: switches between the course folder's files and every vault file. */
-type SwitchRow = { switchTo: View };
+type SwitchRow = { switchTo: View; noMatches: boolean };
 type PickItem = TFile | SwitchRow;
 
 /** Searchable list of vault files, starting with the course folder's; picking one completes the objective (DONE) with that file as evidence, after the file checks pass. */
@@ -30,8 +30,9 @@ export class EvidencePicker extends FuzzySuggestModal<PickItem> {
     super(app);
     this.setPlaceholder(`Pick the file that proves "${obj.title}"`);
     const folder = store.state.runs.get(obj.run)?.courses.get(obj.course)?.folder ?? "";
-    const exists = folder.trim() !== "" && app.vault.getAllLoadedFiles().some((f) => f instanceof TFolder && sameFolder(f.path, folder));
-    this.folder = exists ? `${folderChain(folder).at(-1)}/` : null;
+    const match = folder.trim() === "" ? undefined : app.vault.getAllLoadedFiles().find((f) => f instanceof TFolder && sameFolder(f.path, folder));
+    // The vault's spelling, so the label shows the folder's real capitals.
+    this.folder = match ? `${match.path}/` : null;
     this.view = this.folder ? "course" : "all";
     if (this.folder) this.setInstructions([{ command: "Last row", purpose: "switch between the course folder and all files" }]);
   }
@@ -51,14 +52,14 @@ export class EvidencePicker extends FuzzySuggestModal<PickItem> {
   }
 
   private switchLabel(row: SwitchRow): string {
-    return row.switchTo === "all" ? "Show all vault files" : `Only ${this.folder}`;
+    return switchRowLabel(row.switchTo, this.folder ?? "", row.noMatches);
   }
 
   /** The fuzzy matches, then the switch row, which stays last whatever is typed. */
   getSuggestions(query: string): FuzzyMatch<PickItem>[] {
     const matches = super.getSuggestions(query);
     if (!this.folder) return matches;
-    const row: SwitchRow = { switchTo: this.view === "course" ? "all" : "course" };
+    const row: SwitchRow = { switchTo: this.view === "course" ? "all" : "course", noMatches: matches.length === 0 };
     // The modal shows at most `limit` rows, so make room for the switch row inside them.
     return withLastRow<FuzzyMatch<PickItem>>(matches, { item: row, match: { score: 0, matches: [] } }, this.limit);
   }
@@ -83,6 +84,8 @@ export class EvidencePicker extends FuzzySuggestModal<PickItem> {
       this.view = match.item.switchTo;
       // Re-run the search on what's typed, in the new view.
       this.inputEl.dispatchEvent(new Event("input"));
+      // A mouse click on the row takes focus from the search box; give it back so typing goes on.
+      this.inputEl.focus();
       return;
     }
     const owner = evidenceOwner(this.store.state, match.item.path);
