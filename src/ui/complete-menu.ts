@@ -2,13 +2,23 @@ import { Menu, Notice, type App } from "obsidian";
 import type { Action } from "../core/actions";
 import { bumpDeadline, canUndoBump } from "../core/derive";
 import { EVIDENCE_KINDS } from "../core/events";
+import { editKinds } from "../core/replay";
 import type { ObjectiveState } from "../core/state";
 import type { QuestStore } from "../store/quest-store";
+import { openEditObjective } from "./edit-objective";
 import { EvidencePicker } from "./evidence-picker";
 
-/** The click menu for an open, non-exam objective. */
+/** The click menu for an objective: ways to make progress while it's open, and Edit while it can be corrected. */
 export function openCompleteMenu(evt: MouseEvent, obj: ObjectiveState, store: QuestStore, app: App): void {
   const menu = new Menu();
+
+  // Done objectives and exams have nothing to mark: only Edit.
+  if (obj.completed || obj.kind === "exam") {
+    menu.addItem((i) => i.setTitle(obj.title).setIsLabel(true));
+    addEdit(menu, obj, store, app);
+    menu.showAtMouseEvent(evt);
+    return;
+  }
 
   if (obj.kind === "reading") {
     menu.addItem((i) => i.setTitle(obj.title).setIsLabel(true));
@@ -47,7 +57,15 @@ export function openCompleteMenu(evt: MouseEvent, obj: ObjectiveState, store: Qu
         .onClick(() => new EvidencePicker(app, store, obj).open()),
     );
   }
+  if (editKinds(obj).length > 0) {
+    menu.addSeparator();
+    addEdit(menu, obj, store, app);
+  }
   menu.showAtMouseEvent(evt);
+}
+
+function addEdit(menu: Menu, obj: ObjectiveState, store: QuestStore, app: App): void {
+  menu.addItem((i) => i.setTitle("Edit…").setIcon("pencil").onClick(() => openEditObjective(app, store, obj)));
 }
 
 async function run(store: QuestStore, a: Action) {

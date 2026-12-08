@@ -1,7 +1,7 @@
 import { addDays, type LocalDate } from "./dates";
 import { DATED_KINDS } from "./events";
 import type { PrestigeTier } from "./prestige";
-import { datesLocked, withinUndoWindow } from "./replay";
+import { datesLocked, editKinds, withinUndoWindow } from "./replay";
 import type { ObjectiveState, RunState, State } from "./state";
 
 /** By end date; runs with no end sort after every run that has one. */
@@ -89,7 +89,6 @@ export interface HomeRow {
   obj: ObjectiveState;
   overdue: boolean;
   soon: boolean;
-  clickable: boolean;
 }
 
 export function homeRows(s: State, run: string, today: LocalDate): { dated: HomeRow[]; anytime: HomeRow[] } {
@@ -99,7 +98,6 @@ export function homeRows(s: State, run: string, today: LocalDate): { dated: Home
     obj: o,
     overdue: o.kind === "assignment" && !!o.date && o.date < today,
     soon: !!o.date && today <= o.date && o.date <= addDays(today, 2),
-    clickable: o.kind !== "exam",
   });
 
   // Stable sort keeps add order for equal dates.
@@ -111,6 +109,11 @@ export function homeRows(s: State, run: string, today: LocalDate): { dated: Home
     .sort((a, b) => courseOrder.indexOf(a.course) - courseOrder.indexOf(b.course));
 
   return { dated: dated.map(row), anytime: anytime.map(row) };
+}
+
+/** Open objectives always have a click menu; done ones only when they can still be edited. */
+export function hasMenu(o: ObjectiveState): boolean {
+  return !o.completed || editKinds(o).length > 0;
 }
 
 export function undoDeadline(addedAt: string): Date {

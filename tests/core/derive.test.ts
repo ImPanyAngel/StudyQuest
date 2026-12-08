@@ -7,6 +7,7 @@ import {
   chosenRun,
   currentRun,
   examsDueForSat,
+  hasMenu,
   homeRows,
   isResit,
   openRuns,
@@ -148,7 +149,7 @@ test("courseObjectives in add order", () => {
   expect(courseObjectives(s, R, "C1").map((o) => o.id)).toEqual([a.obj, b.obj]);
 });
 
-test("homeRows ordering, overdue, soon, exams not clickable", () => {
+test("homeRows ordering, overdue, soon", () => {
   const asgLate = ev.objective(R, "C2", "assignment", 1, at(2), { date: "2026-12-10" });
   const asgOver = ev.objective(R, "C1", "assignment", 1, at(3), { date: "2026-11-20" });
   const asgSoon = ev.objective(R, "C1", "assignment", 2, at(4), { date: "2026-11-24" });
@@ -165,11 +166,11 @@ test("homeRows ordering, overdue, soon, exams not clickable", () => {
   ]);
   const rows = homeRows(s, R, "2026-11-22");
   expect(rows.dated.map((r) => r.obj.id)).toEqual([asgOver.obj, asgSoon.obj, asgLate.obj, exam.obj]);
-  expect(rows.dated.map((r) => [r.overdue, r.soon, r.clickable])).toEqual([
-    [true, false, true],
-    [false, true, true],
-    [false, false, true],
-    [false, false, false],
+  expect(rows.dated.map((r) => [r.overdue, r.soon])).toEqual([
+    [true, false],
+    [false, true],
+    [false, false],
+    [false, false],
   ]);
   expect(rows.anytime.map((r) => r.obj.id)).toEqual([c1lec.obj, c2lec.obj]);
 });
@@ -229,4 +230,24 @@ describe("runs with no end date", () => {
     expect(canCorrectRun(set, min(629))).toBe(true);
     expect(canCorrectRun(set, min(631))).toBe(false);
   });
+});
+
+test("hasMenu: open objectives and done lecture/lab/assignment have a menu; done reading and sat exam don't", () => {
+  const lec = ev.objective(R, "C1", "lecture", 1, at(2));
+  const exam = ev.objective(R, "C1", "exam", 1, at(2), { date: "2027-01-23" });
+  const exam2 = ev.objective(R, "C1", "exam", 2, at(2), { date: "2027-01-23" });
+  const rdg = ev.objective(R, "C1", "reading", 1, at(2), { levels: ["Chapter"] });
+  const rdg2 = ev.objective(R, "C1", "reading", 2, at(2), { levels: ["Chapter"] });
+  const lab = ev.objective(R, "C1", "lab", 1, at(2));
+  const s = replay([
+    ev.created(),
+    ev.course(R, "C1", at(1)),
+    lec, exam, exam2, rdg, rdg2, lab,
+    ev.completed(lab.obj, "silver", at(3)),
+    ev.completed(rdg2.obj, "silver", at(3)),
+    ev.completed(exam2.obj, "sat", "2027-01-24T10:00:00.000Z"),
+  ]);
+  const menu = (e: { obj: string }) => hasMenu(s.objectives.get(e.obj)!);
+  expect([lec, exam, rdg, lab].map(menu)).toEqual([true, true, true, true]);
+  expect([rdg2, exam2].map(menu)).toEqual([false, false]);
 });

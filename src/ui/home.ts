@@ -117,7 +117,8 @@ function renderRow(box: HTMLElement, r: HomeRow, store: QuestStore, ended: boole
   renderTypeTag(row, r.obj.kind);
   row.createSpan({ cls: "sq-obj-title", text: `${r.obj.course} · ${objectiveLabel(r.obj)}` });
   renderObjectiveMeta(row, r.obj, r.overdue);
-  if (r.clickable && !ended) {
+  // Home lists only open objectives, and every open objective has a menu.
+  if (!ended) {
     row.addClass("is-clickable");
     row.onClickEvent((evt) => openCompleteMenu(evt, r.obj, store, app));
   }

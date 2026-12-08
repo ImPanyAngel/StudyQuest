@@ -1,6 +1,6 @@
 import type { App } from "obsidian";
 import { localDateOf, type Clock } from "../core/dates";
-import { courseObjectives, courseProgress, isResit, objectiveLabel, runEnded } from "../core/derive";
+import { courseObjectives, courseProgress, hasMenu, isResit, objectiveLabel, runEnded } from "../core/derive";
 import type { QuestStore } from "../store/quest-store";
 import { openCompleteMenu } from "./complete-menu";
 import { renderEvidence } from "./evidence-link";
@@ -48,9 +48,8 @@ export function renderCourse(
     const tier = o.completed?.tier;
     renderMark(row, o, closed);
     renderEvidence(row, o, app);
-    if (tier) {
-      row.addClass("is-done");
-    } else if (o.kind !== "exam" && !ended && !closed) {
+    if (tier) row.addClass("is-done");
+    if (hasMenu(o) && !ended && !closed) {
       row.addClass("is-clickable");
       row.onClickEvent((evt) => openCompleteMenu(evt, o, store, app));
     }
