@@ -182,3 +182,11 @@ test("correctObjective on an unknown objective", () => {
   const r = run(base(), { type: "correctObjective", obj: `${R}/C1-LEC09`, kind: "lab" }, min(100));
   expect(r.error).toBe("Unknown objective.");
 });
+
+test("correctObjective refuses moving an exam to a day that has passed", () => {
+  const h = [...base(), ev.objective(R, "C1", "exam", 1, at(2), { date: "2027-01-28" })];
+  const obj = `${R}/C1-EXM01`;
+  const now = new Date("2027-01-26T10:00:00.000Z");
+  expect(run(h, { type: "correctObjective", obj, kind: "exam", date: "2027-01-24" }, now).error).toBe("An exam can't be moved to a day that has passed.");
+  expect(run(h, { type: "correctObjective", obj, kind: "exam", date: "2027-01-26" }, now).error).toBeUndefined();
+});

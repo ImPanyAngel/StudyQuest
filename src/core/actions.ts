@@ -169,6 +169,8 @@ function draftsFor(s: State, a: Action, now: Date): Result<Draft[]> {
       const o = s.objectives.get(a.obj);
       if (!o) return err("Unknown objective.");
       if (blocked(o.run)) return err(blocked(o.run)!);
+      // A past exam date would be marked sat by the next daily check, and a sat exam can't be edited.
+      if (a.kind === "exam" && a.date && a.date < today) return err("An exam can't be moved to a day that has passed.");
       // A blank date field means no date; replay then gives the date rules' own message.
       return ok([{ type: "objective_corrected", obj: a.obj, kind: a.kind, ...(a.date ? { date: a.date } : {}) }]);
     }
