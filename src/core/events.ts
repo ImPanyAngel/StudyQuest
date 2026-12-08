@@ -9,6 +9,8 @@ export const BULK_KINDS: Kind[] = ["lecture", "lab"];
 export const EVIDENCE_KINDS: Kind[] = ["lecture", "assignment", "lab"];
 /** Kinds Setup offers. Progress is retired; old ones still replay. */
 export const ADDABLE_KINDS: Kind[] = ["lecture", "assignment", "lab", "reading", "exam"];
+/** Types an objective may be switched among after it was added. */
+export const SWITCHABLE_KINDS: Kind[] = ["lecture", "lab", "assignment"];
 export const KIND_NAMES: Record<Kind, string> = {
   lecture: "Lecture",
   assignment: "Assignment",
@@ -75,6 +77,15 @@ export interface ObjectiveAdded extends Base {
 export interface ObjectiveUndone extends Base {
   type: "objective_undone";
   obj: string;
+}
+
+/** A fix to an objective's type or date, with the full new values. */
+export interface ObjectiveCorrected extends Base {
+  type: "objective_corrected";
+  obj: string;
+  kind: Kind;
+  /** Present exactly when kind is assignment or exam. */
+  date?: LocalDate;
 }
 
 export interface StepCompleted extends Base {
@@ -151,6 +162,7 @@ export type QuestEvent =
   | CourseUndone
   | ObjectiveAdded
   | ObjectiveUndone
+  | ObjectiveCorrected
   | StepCompleted
   | ObjectiveCompleted
   | QuarterClosed
@@ -169,6 +181,7 @@ export const EVENT_TYPES: QuestEvent["type"][] = [
   "course_undone",
   "objective_added",
   "objective_undone",
+  "objective_corrected",
   "step_completed",
   "objective_completed",
   "quarter_closed",

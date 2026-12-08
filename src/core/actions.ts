@@ -19,6 +19,7 @@ export type Action =
   | { type: "addObjective"; run: string; course: string; kind: Kind; title: string; date?: LocalDate; steps?: string[]; levels?: string[] }
   | { type: "bulkAddObjectives"; run: string; course: string; kind: Kind; prefix: string; from: number; to: number }
   | { type: "undoObjective"; obj: string }
+  | { type: "correctObjective"; obj: string; kind: Kind; date?: LocalDate }
   | { type: "selfCheck"; obj: string }
   | { type: "checkStep"; obj: string; step: number }
   | { type: "acknowledgePrestige"; run: string }
@@ -164,6 +165,13 @@ function draftsFor(s: State, a: Action, now: Date): Result<Draft[]> {
     }
     case "undoObjective":
       return ok([{ type: "objective_undone", obj: a.obj }]);
+    case "correctObjective": {
+      const o = s.objectives.get(a.obj);
+      if (!o) return err("Unknown objective.");
+      if (blocked(o.run)) return err(blocked(o.run)!);
+      // A blank date field means no date; replay then gives the date rules' own message.
+      return ok([{ type: "objective_corrected", obj: a.obj, kind: a.kind, ...(a.date ? { date: a.date } : {}) }]);
+    }
     case "selfCheck": {
       const o = s.objectives.get(a.obj);
       if (!o) return err("Unknown objective.");

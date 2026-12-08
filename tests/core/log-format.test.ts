@@ -93,3 +93,16 @@ test("quarter_created and quarter_dates_corrected parse without end; a non-strin
   ].join("\n");
   expect(parseLog(text).map((e) => e.id)).toEqual(["e_1", "e_2"]);
 });
+
+test("parseLog reads objective_corrected and checks its shape", () => {
+  const t = "2026-11-16T10:00:00.000Z";
+  const base = { t, type: "objective_corrected" };
+  const lines = [
+    { id: "ok1", ...base, obj: "R/C-LEC01", kind: "lab" },
+    { id: "ok2", ...base, obj: "R/C-LEC01", kind: "assignment", date: "2026-12-01" },
+    { id: "bad1", ...base, obj: "R/C-LEC01" },
+    { id: "bad2", ...base, obj: "R/C-LEC01", kind: "lab", date: 5 },
+    { id: "bad3", ...base, kind: "lab" },
+  ].map((l) => JSON.stringify(l));
+  expect(parseLog(lines.join("\n")).map((e) => e.id)).toEqual(["ok1", "ok2"]);
+});

@@ -126,3 +126,10 @@ describe("permanent badges", () => {
     expect(permanentBadges(replay([A, ev.closed("A", 0, 1, 0, at(3))])).map((b) => b.id)).toEqual(["first-prestige"]);
   });
 });
+
+test("a done lecture switched to a lab earns lab XP", () => {
+  const l = ev.objective(R, "C1", "lecture", 1, at(2));
+  const done = [...start(), l, ev.completed(l.obj, "silver", at(3), "C1/n.md")];
+  expect(runRewards(replay(done), R).xp).toBe(10);
+  expect(runRewards(replay([...done, ev.objectiveCorrected(l.obj, "lab", at(100))]), R).xp).toBe(15);
+});

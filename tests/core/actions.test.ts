@@ -157,3 +157,28 @@ describe("runs with no end date", () => {
     expect(r.error).toBeUndefined();
   });
 });
+
+test("correctObjective plans an objective_corrected event", () => {
+  const h = [...base(), ev.objective(R, "C1", "lecture", 1, at(2))];
+  const obj = `${R}/C1-LEC01`;
+  const r = run(h, { type: "correctObjective", obj, kind: "assignment", date: "2026-12-01" }, min(100));
+  expect(r.error).toBeUndefined();
+  expect(r.events).toMatchObject([{ type: "objective_corrected", obj, kind: "assignment", date: "2026-12-01" }]);
+});
+
+test("correctObjective treats a blank date as none", () => {
+  const h = [...base(), ev.objective(R, "C1", "lecture", 1, at(2))];
+  const r = run(h, { type: "correctObjective", obj: `${R}/C1-LEC01`, kind: "assignment", date: "" }, min(100));
+  expect(r.error).toBe("Assignments and exams need a date.");
+});
+
+test("correctObjective refuses on an ended run", () => {
+  const h = [...base(), ev.objective(R, "C1", "lecture", 1, at(2))];
+  const r = run(h, { type: "correctObjective", obj: `${R}/C1-LEC01`, kind: "lab" }, new Date("2027-02-01T10:00:00.000Z"));
+  expect(r.error).toBe("This run has ended.");
+});
+
+test("correctObjective on an unknown objective", () => {
+  const r = run(base(), { type: "correctObjective", obj: `${R}/C1-LEC09`, kind: "lab" }, min(100));
+  expect(r.error).toBe("Unknown objective.");
+});

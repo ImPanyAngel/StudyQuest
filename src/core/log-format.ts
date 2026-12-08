@@ -13,6 +13,7 @@ const REQUIRED: Record<QuestEvent["type"], Record<string, FieldType>> = {
   course_undone: { run: S, course: S },
   objective_added: { obj: S, run: S, course: S, kind: S, title: S, source: S },
   objective_undone: { obj: S },
+  objective_corrected: { obj: S, kind: S },
   step_completed: { obj: S, step: N },
   objective_completed: { obj: S, tier: S },
   quarter_closed: { run: S, done: N, total: N, tier: N },
@@ -34,6 +35,7 @@ function wellFormed(e: Record<string, unknown>, type: QuestEvent["type"]): boole
     if (e.steps !== undefined && !isStringArray(e.steps)) return false;
     if (e.levels !== undefined && !isStringArray(e.levels)) return false;
   }
+  if (type === "objective_corrected" && e.date !== undefined && typeof e.date !== "string") return false;
   if (type === "objective_completed" && e.evidence !== undefined && typeof e.evidence !== "string") return false;
   if ((type === "character_created" || type === "character_changed") && !isLook(e.look)) return false;
   if (type === "item_bought" && !(Number.isFinite(e.price) && (e.price as number) >= 0)) return false;

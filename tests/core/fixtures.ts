@@ -8,6 +8,7 @@ import type {
   Kind,
   ObjectiveAdded,
   ObjectiveCompleted,
+  ObjectiveCorrected,
   ObjectiveUndone,
   ItemBought,
   PrestigeSeen,
@@ -91,6 +92,11 @@ export const ev = {
   },
   objectiveUndone(obj: string, t: string): ObjectiveUndone {
     return { id: id(), t, type: "objective_undone", obj };
+  },
+  objectiveCorrected(obj: string, kind: Kind, t: string, date?: LocalDate): ObjectiveCorrected {
+    const e: ObjectiveCorrected = { id: id(), t, type: "objective_corrected", obj, kind };
+    if (date !== undefined) e.date = date;
+    return e;
   },
   step(obj: string, step: number, t: string): StepCompleted {
     return { id: id(), t, type: "step_completed", obj, step };

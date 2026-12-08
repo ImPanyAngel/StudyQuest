@@ -3,13 +3,16 @@ import {
   DATED_KINDS,
   EVIDENCE_KINDS,
   KINDS,
+  SWITCHABLE_KINDS,
   type CharacterChanged,
   type CharacterCreated,
   type CourseAdded,
   type CourseUndone,
   type ObjectiveAdded,
   type ObjectiveCompleted,
+  type ObjectiveCorrected,
   type ItemBought,
+  type Kind,
   type ObjectiveUndone,
   type PrestigeSeen,
   type PurchaseUndone,
@@ -55,6 +58,8 @@ export function applyEvent(state: State, e: QuestEvent): string | null {
       return objectiveAdded(state, e);
     case "objective_undone":
       return objectiveUndone(state, e);
+    case "objective_corrected":
+      return objectiveCorrected(state, e);
     case "step_completed":
       return stepCompleted(state, e);
     case "objective_completed":
@@ -209,23 +214,8 @@ function objectiveAdded(state: State, e: ObjectiveAdded): string | null {
   if (!KINDS.includes(e.kind)) return "Unknown objective type.";
   if (typeof e.title !== "string" || !e.title.trim()) return "An objective needs a title.";
 
-  const dated = DATED_KINDS.includes(e.kind);
-  if (dated !== (e.date !== undefined)) {
-    return dated ? "Assignments and exams need a date." : "Only assignments and exams have a date.";
-  }
-  if (e.date !== undefined) {
-    if (!isLocalDate(e.date)) return "Dates must be valid YYYY-MM-DD dates.";
-    if (run.end === undefined) {
-      // No end yet: assignments may be due whenever; exams wait for an exam week.
-      if (e.kind === "exam") return "Set an end date to add exams.";
-    } else if (e.kind === "assignment" && (e.date < run.start || e.date > run.end)) {
-      return "An assignment's due date must fall within the run.";
-    }
-    const week = run.end === undefined ? null : examWeek(run.end);
-    if (week && e.kind === "exam" && (e.date < week.from || e.date > week.to)) {
-      return "An exam's date must fall within exam week.";
-    }
-  }
+  const badDate = datedRuleError(run, e.kind, e.date);
+  if (badDate) return badDate;
 
   const isProgress = e.kind === "progress";
   if (isProgress !== (e.steps !== undefined)) {
@@ -271,6 +261,51 @@ function objectiveUndone(state: State, e: ObjectiveUndone): string | null {
   if (hasProgress(o)) return "Completed work can't be undone.";
   if (!withinUndoWindow(o.addedAt, e.t)) return "The undo window for this objective has passed.";
   state.objectives.delete(o.id);
+  return null;
+}
+
+/** The date rules shared by adding and correcting an objective. */
+function datedRuleError(run: RunState, kind: Kind, date: LocalDate | undefined): string | null {
+  const dated = DATED_KINDS.includes(kind);
+  if (dated !== (date !== undefined)) {
+    return dated ? "Assignments and exams need a date." : "Only assignments and exams have a date.";
+  }
+  if (date === undefined) return null;
+  if (!isLocalDate(date)) return "Dates must be valid YYYY-MM-DD dates.";
+  if (run.end === undefined) {
+    // No end yet: assignments may be due whenever; exams wait for an exam week.
+    return kind === "exam" ? "Set an end date to add exams." : null;
+  }
+  if (kind === "assignment" && (date < run.start || date > run.end)) {
+    return "An assignment's due date must fall within the run.";
+  }
+  const week = examWeek(run.end);
+  if (kind === "exam" && (date < week.from || date > week.to)) {
+    return "An exam's date must fall within exam week.";
+  }
+  return null;
+}
+
+/** The types an objective may be corrected to: lecture/lab/assignment switch freely; an open exam keeps its type; nothing else is editable. */
+export function editKinds(o: ObjectiveState): Kind[] {
+  if (SWITCHABLE_KINDS.includes(o.kind)) return [...SWITCHABLE_KINDS];
+  if (o.kind === "exam" && !o.completed) return ["exam"];
+  return [];
+}
+
+function objectiveCorrected(state: State, e: ObjectiveCorrected): string | null {
+  const o = state.objectives.get(e.obj);
+  const run = o && state.runs.get(o.run);
+  if (!o || !run) return "Unknown objective.";
+  const kinds = editKinds(o);
+  if (kinds.length === 0) return "This objective can't be edited.";
+  if (!kinds.includes(e.kind)) return "This objective's type can't change to that.";
+  const bad = datedRuleError(run, e.kind, e.date);
+  if (bad) return bad;
+  if (e.kind === o.kind && e.date === o.date) return "Nothing changed.";
+  o.kind = e.kind;
+  if (e.date === undefined) delete o.date;
+  else o.date = e.date;
   return null;
 }
 
