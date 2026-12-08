@@ -14,6 +14,7 @@ export function openCompleteMenu(evt: MouseEvent, obj: ObjectiveState, store: Qu
 
   // Done objectives and exams have nothing to mark: only Edit.
   if (obj.completed || obj.kind === "exam") {
+    if (editKinds(obj).length === 0) return;
     menu.addItem((i) => i.setTitle(obj.title).setIsLabel(true));
     addEdit(menu, obj, store, app);
     menu.showAtMouseEvent(evt);

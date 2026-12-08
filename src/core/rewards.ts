@@ -31,7 +31,7 @@ export interface RunRewards {
   xp: number;
   /** Coins earned: equal to XP earned. */
   earned: number;
-  /** Coins left: earned minus what live purchases cost. */
+  /** Coins left: earned minus what live purchases cost, never below 0 (a corrected type can lower XP after shopping). */
   coins: number;
   level: LevelInfo;
 }
@@ -41,7 +41,7 @@ export function runRewards(s: State, run: string): RunRewards {
   for (const o of s.objectives.values()) if (o.run === run) xp += objectiveXp(o);
   let spent = 0;
   for (const p of s.runs.get(run)?.purchases.values() ?? []) spent += p.price;
-  return { xp, earned: xp, coins: xp - spent, level: levelFor(xp) };
+  return { xp, earned: xp, coins: Math.max(0, xp - spent), level: levelFor(xp) };
 }
 
 // ── badges ──────────────────────────────────────────────────────────────

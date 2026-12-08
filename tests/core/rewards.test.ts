@@ -133,3 +133,11 @@ test("a done lecture switched to a lab earns lab XP", () => {
   expect(runRewards(replay(done), R).xp).toBe(10);
   expect(runRewards(replay([...done, ev.objectiveCorrected(l.obj, "lab", at(100))]), R).xp).toBe(15);
 });
+
+test("coins never go below 0 when a done objective is corrected to a cheaper type after shopping", () => {
+  const a = ev.objective(R, "C1", "assignment", 1, at(2), { date: "2026-12-01" });
+  const h = [...start(), a, ev.completed(a.obj, "silver", at(3), "C1/a.md"), ev.character(R, "male", undefined, at(4)), ev.bought(R, "x", 40, at(5))];
+  expect(runRewards(replay(h), R).coins).toBe(0);
+  const fixed = [...h, ev.objectiveCorrected(a.obj, "lecture", at(100))];
+  expect(runRewards(replay(fixed), R)).toMatchObject({ xp: 10, coins: 0 });
+});

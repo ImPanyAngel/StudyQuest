@@ -251,3 +251,12 @@ test("hasMenu: open objectives and done lecture/lab/assignment have a menu; done
   expect([lec, exam, rdg, lab].map(menu)).toEqual([true, true, true, true]);
   expect([rdg2, exam2].map(menu)).toEqual([false, false]);
 });
+
+test("homeRows: an assignment corrected to a lecture moves from the dated list to anytime", () => {
+  const a = ev.objective(R, "C1", "assignment", 1, at(2), { date: "2026-12-01" });
+  const h = [ev.created(), ev.course(R, "C1", at(1)), a];
+  expect(homeRows(replay(h), R, "2026-11-22").dated.map((r) => r.obj.id)).toEqual([a.obj]);
+  const rows = homeRows(replay([...h, ev.objectiveCorrected(a.obj, "lecture", at(100))]), R, "2026-11-22");
+  expect(rows.dated).toEqual([]);
+  expect(rows.anytime.map((r) => r.obj.id)).toEqual([a.obj]);
+});

@@ -3,6 +3,7 @@ import { DATED_KINDS, KIND_NAMES, type Kind } from "../core/events";
 import { editKinds } from "../core/replay";
 import type { ObjectiveState } from "../core/state";
 import type { QuestStore } from "../store/quest-store";
+import { editDateFrom, editDateHint } from "./parts";
 
 /** A small dialog to fix an objective's type (lecture/lab/assignment) or its date. */
 export function openEditObjective(app: App, store: QuestStore, obj: ObjectiveState): void {
@@ -13,6 +14,7 @@ class EditObjectiveModal extends Modal {
   private kind: Kind;
   private date: string;
   private saving = false;
+  private dateInput: HTMLInputElement | null = null;
 
   constructor(
     app: App,
@@ -51,11 +53,15 @@ class EditObjectiveModal extends Modal {
       type.setDesc(KIND_NAMES[this.kind]);
     }
 
+    this.dateInput = null;
     if (DATED_KINDS.includes(this.kind)) {
-      new Setting(el).setName(this.kind === "exam" ? "Exam date" : "Due date").addText((t) => {
+      const date = new Setting(el).setName(this.kind === "exam" ? "Exam date" : "Due date").addText((t) => {
         t.inputEl.type = "date";
         t.setValue(this.date).onChange((v) => (this.date = v));
+        this.dateInput = t.inputEl;
       });
+      const run = this.store.state.runs.get(this.obj.run);
+      if (run) date.setDesc(editDateHint(run, this.kind));
     }
 
     new Setting(el)
@@ -67,7 +73,12 @@ class EditObjectiveModal extends Modal {
     if (this.saving) return;
     this.saving = true;
     try {
-      const date = DATED_KINDS.includes(this.kind) ? this.date : undefined;
+      const field = this.dateInput ? editDateFrom(this.date, this.dateInput.validity.badInput) : null;
+      if (field && !field.ok) {
+        new Notice(field.error);
+        return;
+      }
+      const date = field?.value;
       const r = await this.store.dispatch({ type: "correctObjective", obj: this.obj.id, kind: this.kind, date });
       if (r.ok) this.close();
       else new Notice(r.error);

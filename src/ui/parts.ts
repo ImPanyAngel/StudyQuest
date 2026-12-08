@@ -1,4 +1,4 @@
-import { formatShort } from "../core/dates";
+import { examWeek, formatRunDates, formatShort, type LocalDate } from "../core/dates";
 import { KIND_NAMES, type Kind } from "../core/events";
 import type { Badge, BadgeId, RunRewards } from "../core/rewards";
 import { err, ok, type Result } from "../core/result";
@@ -11,6 +11,22 @@ import type { ObjectiveState } from "../core/state";
 export function endDateFrom(value: string, badInput: boolean): Result<string | undefined> {
   if (badInput) return err("Finish the End date, or clear it to leave the run without one.");
   return ok(value || undefined);
+}
+
+/** The Edit dialog's date field. A half-typed date reports an empty value but flags `badInput`. */
+export function editDateFrom(value: string, badInput: boolean): Result<string | undefined> {
+  if (badInput) return err("Finish typing the date first.");
+  return ok(value || undefined);
+}
+
+/** The range a corrected date must fall in, shown under the Edit dialog's date field. */
+export function editDateHint(run: { start: LocalDate; end?: LocalDate }, kind: Kind): string {
+  if (run.end === undefined) return "Any date: the run has no end date yet";
+  if (kind === "exam") {
+    const week = examWeek(run.end);
+    return `Within exam week: ${formatShort(week.from)} → ${formatShort(week.to)}, and not before today`;
+  }
+  return `Within the run: ${formatRunDates(run.start, run.end)}`;
 }
 
 /** For rows grouped by course: true at the first row of each course after the first. */

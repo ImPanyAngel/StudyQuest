@@ -1,4 +1,4 @@
-import { BADGE_ICONS, badgeLabel, courseBreaks, endDateFrom, markOf, stainLabel } from "../../src/ui/parts";
+import { BADGE_ICONS, badgeLabel, courseBreaks, editDateFrom, editDateHint, endDateFrom, markOf, stainLabel } from "../../src/ui/parts";
 import type { ObjectiveState } from "../../src/core/state";
 
 const obj = (completed?: ObjectiveState["completed"]): ObjectiveState => ({
@@ -56,4 +56,17 @@ describe("courseBreaks", () => {
     expect(courseBreaks(["C1", "C1"])).toEqual([false, false]);
     expect(courseBreaks([])).toEqual([]);
   });
+});
+
+test("editDateFrom refuses a half-typed date and reads a blank one as none", () => {
+  expect(editDateFrom("", true)).toEqual({ ok: false, error: "Finish typing the date first." });
+  expect(editDateFrom("", false)).toEqual({ ok: true, value: undefined });
+  expect(editDateFrom("2026-12-01", false)).toEqual({ ok: true, value: "2026-12-01" });
+});
+
+test("editDateHint names the allowed range for the chosen type", () => {
+  const run = { start: "2026-11-09", end: "2027-01-30" };
+  expect(editDateHint(run, "assignment")).toBe("Within the run: Mon 9 Nov 2026 → Sat 30 Jan 2027");
+  expect(editDateHint(run, "exam")).toBe("Within exam week: Sat 23 Jan 2027 → Sat 30 Jan 2027, and not before today");
+  expect(editDateHint({ start: "2026-11-09" }, "assignment")).toBe("Any date: the run has no end date yet");
 });
