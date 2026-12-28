@@ -18,7 +18,7 @@ Courses are games, objectives are achievements, and every quarter ends in a perm
 
 ## Installation
 
-StudyQuest runs on Obsidian for desktop (1.7.2 or later).
+StudyQuest runs on Obsidian 1.7.2 or later, on desktop, tablets and phones.
 
 **From Obsidian:** once it's listed, open **Settings → Community plugins → Browse**, search for StudyQuest, install it and turn it on.
 
@@ -32,10 +32,10 @@ Open it from the trophy icon in the ribbon or the **StudyQuest: Open home** comm
 
 ## Your data
 
-Everything StudyQuest knows is an append-only event log kept in its plugin folder, `.obsidian/plugins/studyquest/log/`, one file per run. It stays out of your file explorer, search and graph. Course folders it creates go under `Courses/` in your vault.
+Everything StudyQuest knows is an append-only event log in your vault, in `StudyQuest/progress/`. Each device writes its own file per run, and StudyQuest combines them. Don't rename, edit or delete these files. Course folders it creates go under `Courses/` in your vault.
 
-- **Syncing.** With Obsidian Sync, turn on syncing for installed community plugins so the log travels with the plugin.
-- **Uninstalling.** Removing the plugin deletes its folder, log included. Copy the `log/` folder somewhere safe first if you want to keep your history.
+- **Syncing.** Your progress syncs like any other note. To get the plugin itself onto another device with Obsidian Sync, turn on both community plugin options under **Settings → Sync** on each device, then restart Obsidian there.
+- **Uninstalling.** Removing the plugin leaves `StudyQuest/progress/` in place, so your history is there if you reinstall. Version 1.0.0 kept the log in the plugin folder; it is copied over on first start, and the original stays in the plugin folder as `log-backup/` until you uninstall.
 
 ## Development
 

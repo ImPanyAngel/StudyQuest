@@ -4,6 +4,7 @@ import { CHECKED_EXTENSIONS, checkEvidence } from "../core/file-checks";
 import { inFolder, sameFolder } from "../core/folders";
 import { switchRowLabel, withLastRow } from "./last-row";
 import type { ObjectiveState } from "../core/state";
+import { PROGRESS_DIR } from "../store/progress-log";
 import type { QuestStore } from "../store/quest-store";
 
 type View = "course" | "all";
@@ -39,8 +40,8 @@ export class EvidencePicker extends FuzzySuggestModal<PickItem> {
 
   /** Called on every keystroke, so each view's sorted list is built once per opening. */
   getItems(): TFile[] {
-    // Recently changed files first. (The log lives in the plugin folder, outside the vault's files.)
-    this.allFiles ??= this.app.vault.getFiles().sort((a, b) => b.stat.mtime - a.stat.mtime);
+    // Recently changed files first. StudyQuest's own progress files prove nothing, so they're left out.
+    this.allFiles ??= this.app.vault.getFiles().filter((f) => !inFolder(f.path, PROGRESS_DIR)).sort((a, b) => b.stat.mtime - a.stat.mtime);
     if (this.view === "all" || !this.folder) return this.allFiles;
     const folder = this.folder;
     this.courseFiles ??= this.allFiles.filter((f) => inFolder(f.path, folder));

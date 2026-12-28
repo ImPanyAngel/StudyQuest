@@ -171,7 +171,7 @@
 .studyquest .sq-sprite-leg-l { left: 10px; top: 52px; width: 11px; height: 24px; }
 .studyquest .sq-sprite-leg-r { left: 27px; top: 52px; width: 11px; height: 24px; }
 
-/* Badges: icons, name on hover. */
+/* Badges: icons, name on hover or tap. */
 .studyquest .sq-badges { display: flex; flex-wrap: wrap; gap: var(--sq-s2); min-height: 20px; margin-top: var(--sq-s2); }
 .studyquest .sq-badge { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; color: var(--sq-accent); }
 .studyquest .sq-badge svg { width: 18px; height: 18px; }
@@ -272,6 +272,28 @@
 .studyquest .sq-shop-name { font-size: 10px; line-height: 1.25; min-height: 26px; }
 .studyquest .sq-price { font-size: 11px; color: var(--sq-gold); padding: 1px var(--sq-s3); }
 .studyquest .sq-owned { font-size: 10px; color: var(--sq-accent); padding: 3px 0; }
+
+/* ── phones and tablets: finger-sized targets, room above the bottom bar ─ */
+.is-mobile .studyquest .sq-body,
+.is-mobile .studyquest > .sq-prestige { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.is-mobile .studyquest .sq-tab { padding: var(--sq-s3) var(--sq-s4); font-size: 14px; }
+.is-mobile .studyquest .sq-subtab { padding: var(--sq-s3) 0; font-size: 14px; }
+.is-mobile .studyquest .sq-back { padding: var(--sq-s2) var(--sq-s3) var(--sq-s2) 0; font-size: 14px; }
+.is-mobile .studyquest .sq-course-row,
+.is-mobile .studyquest .sq-obj-row { min-height: 44px; }
+.is-mobile .studyquest .sq-chip { font-size: 13px; padding: var(--sq-s2) var(--sq-s3); }
+.is-mobile .studyquest .sq-swatches { gap: var(--sq-s2); }
+.is-mobile .studyquest .sq-swatch { width: 32px; height: 32px; }
+.is-mobile .studyquest .sq-cycle-btn { min-width: 40px; min-height: 40px; }
+.is-mobile .studyquest .sq-price { min-height: 36px; font-size: 13px; }
+.is-mobile .studyquest .sq-badge { width: 32px; height: 32px; }
+@media (max-width: 600px) {
+  .is-mobile .studyquest .sq-obj-row,
+  .is-mobile .studyquest .sq-list-row { flex-wrap: wrap; }
+  .is-mobile .studyquest .sq-obj-title { min-width: 60%; }
+  .is-mobile .studyquest .sq-middle,
+  .is-mobile .studyquest .sq-char-form { min-width: 0; flex-basis: 100%; }
+}
 
 /* ── outside the view: Obsidian modals ───────────────────────────────── */
 .sq-evidence-used { opacity: 0.45; }

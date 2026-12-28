@@ -20,6 +20,7 @@ export function isCourseCode(code: string): boolean {
   return /^[A-Za-z0-9]+$/.test(code);
 }
 
-export function objectiveId(run: string, course: string, kind: Kind, n: number): string {
-  return `${run}/${course}-${TYPE_CODES[kind]}${String(n).padStart(2, "0")}`;
+/** With a `device`, two devices adding the same number before they sync still get different ids. */
+export function objectiveId(run: string, course: string, kind: Kind, n: number, device?: string): string {
+  return `${run}/${course}-${TYPE_CODES[kind]}${String(n).padStart(2, "0")}${device ? `-${device}` : ""}`;
 }

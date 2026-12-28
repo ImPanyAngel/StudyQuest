@@ -26,7 +26,7 @@ import {
   eventRun,
 } from "./events";
 import { isCourseCode, runIdFromName } from "./ids";
-import { isPrestigeTier } from "./prestige";
+import { isPrestigeTier, tierFor } from "./prestige";
 import { emptyState, type ObjectiveState, type RunState, type State } from "./state";
 
 const UNDO_WINDOW_MS = 30 * 60_000;
@@ -169,6 +169,11 @@ function quarterClosed(state: State, e: QuarterClosed): string | null {
   if (!Number.isInteger(e.done) || !Number.isInteger(e.total) || e.done < 0 || e.done > e.total) return "Impossible counts.";
   if (!isPrestigeTier(e.tier)) return "Unknown tier.";
   run.closed = { id: e.id, done: e.done, total: e.total, tier: e.tier, at: e.t };
+  // The device that closed the run may not have synced yet: work another device finished before
+  // the close still counts. The recorded counts are never lowered.
+  const objs = objectivesOfRun(state, run.id);
+  const done = objs.filter((o) => o.completed).length;
+  if (done > e.done) Object.assign(run.closed, { done, total: objs.length, tier: tierFor(Math.floor((100 * done) / objs.length)) });
   return null;
 }
 

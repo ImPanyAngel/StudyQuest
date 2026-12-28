@@ -3,7 +3,7 @@ import { chosenRun, runScore, shortName } from "../core/derive";
 import type { QuestStore } from "../store/quest-store";
 import type { RunChoice } from "../store/run-choice";
 
-/** "Q2 41%" in the status bar; click opens Home. */
+/** "Q2 41%" in the status bar (desktop only: mobile has none); click opens Home. */
 export class StatusBadge {
   constructor(
     private el: HTMLElement,

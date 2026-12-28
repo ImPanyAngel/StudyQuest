@@ -42,9 +42,12 @@ test("planDailyCheck closes several runs, oldest end first, and skips closed one
 test("runScore is live and tierless before close, frozen after", () => {
   const { log } = q2();
   expect(runScore(replay(log), R)).toEqual({ done: 1, total: 3, pct: 33, tier: null });
-  // Stored counts win over the objectives, and tier comes from the event.
+  // Stored counts win over fewer finished objectives, and tier comes from the event.
   expect(runScore(replay([...log, ev.closed(R, 3, 3, 5, DAY31.toISOString())]), R)).toEqual({ done: 3, total: 3, pct: 100, tier: 5 });
-  expect(runScore(replay([...log, ev.closed(R, 0, 0, 0, DAY31.toISOString())]), R).pct).toBeNull();
+  // A close recorded before another device's work synced in: the finished work replay finds counts.
+  expect(runScore(replay([...log, ev.closed(R, 0, 0, 0, DAY31.toISOString())]), R)).toEqual({ done: 1, total: 3, pct: 33, tier: 0 });
+  // Nothing in the run at all: no percentage.
+  expect(runScore(replay([ev.created(), ev.closed(R, 0, 0, 0, DAY31.toISOString())]), R).pct).toBeNull();
 });
 
 test("stains are the open objectives of a closed run only", () => {

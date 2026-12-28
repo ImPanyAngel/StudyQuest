@@ -79,7 +79,7 @@ Tier names are placeholders until a theme is chosen. Thresholds for tiers 1–4 
 
 ## Obsidian integration
 
-StudyQuest is a community plugin written in TypeScript. It is desktop-only (`isDesktopOnly: true`) and targets Obsidian on the Mac. All its state lives in the vault.
+StudyQuest is a community plugin written in TypeScript. It runs on desktop and mobile (`isDesktopOnly: false`). All its state lives in the vault.
 
 **Linking notes to objectives**
 
@@ -92,16 +92,23 @@ StudyQuest is a community plugin written in TypeScript. It is desktop-only (`isD
 
 ```
 Courses/<CODE>/                ← a folder per course, created when the course is added
+StudyQuest/progress/
+  2026-27-Q2.<device>.md       ← append-only event log, one file per run and device
 .obsidian/plugins/studyquest/
-  log/2026-27-Q2.jsonl         ← append-only event log, one file per run (hidden from the vault)
   data.json                    ← plugin settings only (the run the switch last picked)
 ```
 
-The log sits in StudyQuest's own plugin folder, so it never shows in the file explorer, search or the graph. Older versions kept it in a visible `StudyQuest/log/` folder; it is moved over once, on first start. Uninstalling the plugin deletes its folder, and the log with it, so back up `log/` first if you ever uninstall.
+The log is an ordinary vault folder so that every sync method carries it; the files are `.md` because Obsidian Sync skips unknown file types by default. Uninstalling the plugin leaves it in place. Version 1.0.0 kept the log in the plugin folder (`log/<run>.jsonl`): on first start it is copied over, checked, and the original renamed to `log-backup/`.
 
 **Devices**
 
-Everything runs on the Mac. The iPhone isn't a target. With Obsidian Sync, turn on the community-plugin options so the plugin folder (and with it the log) reaches other devices; the plugin doesn't load on mobile. StudyQuest re-reads the log whenever its window comes back into focus, to pick up synced changes.
+Any device that runs Obsidian can use StudyQuest at the same time as the others.
+
+- **Own files.** A device writes only files carrying its own id (kept in the device's local storage, never synced) and reads everyone's. Replay dedupes events by id and orders them by time.
+- **Objective ids** end in the device id, so two devices adding the same number offline don't clash. Older ids without one stay valid.
+- **Closing a run.** A device may close a run before it has synced. Work another device finished before the close still counts: if replay finds more finished objectives than the close recorded, replay's counts are used.
+- **Catching up.** The log is re-read when another device's file changes and whenever Obsidian comes back to the front.
+- **Clocks.** Events are ordered by each device's clock, so the clocks should be set automatically.
 
 ## File checks
 

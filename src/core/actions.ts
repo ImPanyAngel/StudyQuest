@@ -40,8 +40,8 @@ type Draft = { [K in QuestEvent["type"]]: Omit<Extract<QuestEvent, { type: K }>,
  * the events to a copy of the state with the same `applyEvent` replay uses;
  * rules that depend on "now" (a run having ended) are checked here.
  */
-export function planAction(s: State, a: Action, now: Date, newId: IdFactory): Result<QuestEvent[]> {
-  const drafts = draftsFor(s, a, now);
+export function planAction(s: State, a: Action, now: Date, newId: IdFactory, device?: string): Result<QuestEvent[]> {
+  const drafts = draftsFor(s, a, now, device);
   if (!drafts.ok) return drafts;
   const t = now.toISOString();
   const events = drafts.value.map((d) => ({ id: newId(now), t, ...d }) as QuestEvent);
@@ -86,7 +86,7 @@ function endOf(end: LocalDate | undefined): { end?: LocalDate } {
   return end ? { end } : {};
 }
 
-function draftsFor(s: State, a: Action, now: Date): Result<Draft[]> {
+function draftsFor(s: State, a: Action, now: Date, device?: string): Result<Draft[]> {
   const today = localDateOf(now);
   // A closed run is reported as closed; one past its end date but not yet closed, as ended.
   const blocked = (run: string): string | null => {
@@ -128,7 +128,7 @@ function draftsFor(s: State, a: Action, now: Date): Result<Draft[]> {
       }
       const d: Draft = {
         type: "objective_added",
-        obj: objectiveId(a.run, a.course, a.kind, nextNumber(s, a.run, a.course, a.kind)),
+        obj: objectiveId(a.run, a.course, a.kind, nextNumber(s, a.run, a.course, a.kind), device),
         run: a.run,
         course: a.course,
         kind: a.kind,
@@ -153,7 +153,7 @@ function draftsFor(s: State, a: Action, now: Date): Result<Draft[]> {
       for (let n = a.from, i = 0; n <= a.to; n++, i++) {
         drafts.push({
           type: "objective_added",
-          obj: objectiveId(a.run, a.course, a.kind, first + i),
+          obj: objectiveId(a.run, a.course, a.kind, first + i, device),
           run: a.run,
           course: a.course,
           kind: a.kind,

@@ -6,5 +6,5 @@
   "description": "Turn each university quarter into a game run, with objectives, evidence checks, prestige tiers and a pixel character.",
   "author": "Panayiotis Angelides",
   "authorUrl": "https://github.com/ImPanyAngel",
-  "isDesktopOnly": true
+  "isDesktopOnly": false
 }

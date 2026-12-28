@@ -6,7 +6,7 @@ import { replay } from "../core/replay";
 import { err, ok, type Result } from "../core/result";
 import { emptyState, type State } from "../core/state";
 
-/** Where the event log lives. One file per run; the store only ever appends. */
+/** Where the event log lives. One file per run and device; the store only ever appends. */
 export interface LogPort {
   /** Contents of every log file. */
   readAll(): Promise<string[]>;
@@ -29,6 +29,7 @@ export class QuestStore {
     private log: LogPort,
     readonly clock: Clock,
     private newId: IdFactory = createIdFactory(),
+    private device?: string,
   ) {}
 
   get state(): State {
@@ -42,7 +43,12 @@ export class QuestStore {
       // Replay once to learn which close lines are valid; only those cut their file.
       const accepted = new Set<string>();
       for (const r of replay(files.flat()).runs.values()) if (r.closed) accepted.add(r.closed.id);
-      this.events = files.flatMap((events) => dropAfterClose(events, accepted));
+      const events = files.flatMap((file) => dropAfterClose(file, accepted));
+      // Nothing new: don't redraw, which would clear whatever is being typed.
+      const known = new Set(this.events.map((e) => e.id));
+      const found = new Set(events.map((e) => e.id));
+      if (found.size === known.size && [...found].every((id) => known.has(id))) return;
+      this.events = events;
       this.current = replay(this.events);
       this.notify();
     });
@@ -50,7 +56,7 @@ export class QuestStore {
 
   dispatch(a: Action): Promise<Result<void>> {
     return this.serial(async () => {
-      const planned = planAction(this.current, a, this.clock(), this.newId);
+      const planned = planAction(this.current, a, this.clock(), this.newId, this.device);
       if (!planned.ok) return planned;
       return this.write(planned.value);
     });
